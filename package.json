@@ -1,0 +1,15 @@
+{
+  "name": "ocean-terminus",
+  "version": "1.0.0",
+  "description": "The Ocean Terminus (海之终站): an explorable anime-style 3D seaside railway station in a single offline HTML file",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.170.0"
+  }
+}

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>The Ocean Terminus · 海之终站</title>
+<style>
+:root{
+  --serif:"Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","Songti SC","STSong","Hiragino Mincho ProN","Yu Mincho","SimSun",Georgia,serif;
+  --sans:"Avenir Next","Helvetica Neue","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --glass:rgba(255,255,255,.14); --line:rgba(255,255,255,.38); --ink:rgba(255,255,255,.94);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1730;color:var(--ink);font-family:var(--sans);user-select:none;-webkit-user-select:none}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#fade{position:fixed;inset:0;background:#f4fbff;opacity:0;pointer-events:none;transition:opacity .55s ease}
+#bars i{position:fixed;left:0;right:0;height:0;background:#05070c;transition:height .9s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+#bars i:first-child{top:0}#bars i:last-child{bottom:0}
+body.cine #bars i{height:6.2vh}
+.ui{transition:opacity .6s ease,transform .6s ease}
+body.hide .ui{opacity:0;pointer-events:none}
+#brand,#tools,#dock{transition:opacity .6s ease,transform .6s ease,top .9s cubic-bezier(.2,.7,.2,1),bottom .9s cubic-bezier(.2,.7,.2,1)}
+body.cine #brand{top:calc(6.2vh + 20px)} body.cine #tools{top:calc(6.2vh + 16px)} body.cine #dock{bottom:calc(6.2vh + 14px)}
+body.hide #brand{transform:translateY(-8px)} body.hide #dock{transform:translate(-50%,10px)}
+
+#brand{position:fixed;left:clamp(16px,3vw,44px);top:clamp(14px,3.4vh,40px);text-shadow:0 1px 18px rgba(10,40,90,.45);pointer-events:none}
+#brand h1{margin:0;font:500 clamp(20px,2.3vw,32px)/1.1 var(--serif);letter-spacing:.42em}
+#brand .en{margin-top:9px;font:500 10.5px/1 var(--sans);letter-spacing:.5em;opacity:.86;display:flex;align-items:center;gap:12px}
+#brand .en:before{content:"";width:34px;height:1px;background:var(--line)}
+#brand .st{margin-top:14px;font:400 12px/1.5 var(--serif);letter-spacing:.22em;opacity:.9}
+#brand .st b{font-weight:500}
+#brand .st .sep{font-style:normal;margin:0 .7em;opacity:.7}
+#brand .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#aef3d8;margin-right:9px;box-shadow:0 0 10px #aef3d8;vertical-align:1px;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+#tools{position:fixed;right:clamp(14px,3vw,40px);top:clamp(14px,3.4vh,36px);display:flex;gap:8px}
+.ib{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:background .25s,transform .25s,border-color .25s}
+.ib:hover{background:rgba(255,255,255,.28);transform:translateY(-1px)}
+.ib.on{background:rgba(255,255,255,.86);color:#24507c;border-color:#fff}
+.ib.txt{font:500 12.5px/1 var(--serif);letter-spacing:.02em;padding:0}
+.ib svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+#dock{position:fixed;left:50%;bottom:clamp(14px,3.2vh,34px);transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;max-width:96vw}
+.seg{display:flex;align-items:center;padding:4px;border-radius:999px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(16px) saturate(1.35);-webkit-backdrop-filter:blur(16px) saturate(1.35);box-shadow:0 8px 30px rgba(20,50,100,.16),inset 0 1px 0 rgba(255,255,255,.25);max-width:96vw;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg .lab{font:500 10px/1 var(--sans);letter-spacing:.34em;opacity:.75;padding:0 12px 0 14px;white-space:nowrap}
+.seg button{appearance:none;border:0;background:transparent;color:var(--ink);font:400 12.5px/1 var(--serif);letter-spacing:.2em;padding:9px 13px 9px 15px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background .3s,color .3s}
+.seg button:hover{background:rgba(255,255,255,.2)}
+.seg button.on{background:rgba(255,255,255,.9);color:#21507f;box-shadow:0 2px 12px rgba(30,70,130,.25)}
+#hint{position:fixed;left:50%;bottom:clamp(118px,17vh,150px);transform:translateX(-50%);font:400 12px/1 var(--serif);letter-spacing:.3em;padding:10px 18px;border-radius:999px;background:rgba(10,30,60,.28);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;transition:opacity .6s;pointer-events:none;white-space:nowrap}
+#hint.show{opacity:1}
+#photoTip{position:fixed;right:22px;bottom:18px;font:400 10.5px/1 var(--sans);letter-spacing:.3em;opacity:0;transition:opacity .6s;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.4)}
+body.hide #photoTip{opacity:.62}
+/* --- English typography --- */
+html[lang=en]{--latin:"Cormorant Garamond","Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
+html[lang=en] #brand h1{font-family:var(--latin);font-weight:500;letter-spacing:.2em;text-transform:uppercase;font-size:clamp(17px,1.95vw,27px)}
+html[lang=en] #brand .en{font:500 12.5px/1 var(--serif);letter-spacing:.5em;opacity:.9}
+html[lang=en] #brand .st{font:400 12.5px/1.5 var(--sans);letter-spacing:.07em}
+html[lang=en] .seg .lab{letter-spacing:.3em}
+html[lang=en] .seg button{font:400 12.5px/1 var(--sans);letter-spacing:.05em;padding:9px 13px}
+html[lang=en] #hint{font:400 12.5px/1 var(--sans);letter-spacing:.06em}
+html[lang=en] #photoTip{letter-spacing:.2em;white-space:pre}
+html[lang=en] #load h1{font-family:var(--latin);letter-spacing:.22em;padding-left:.22em;text-transform:uppercase;font-size:clamp(22px,3.3vw,40px)}
+html[lang=en] #load p{font:500 14px/1 var(--serif);letter-spacing:.6em}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+#flash.go{animation:fl .5s ease-out}
+@keyframes fl{0%{opacity:.75}100%{opacity:0}}
+
+#load{position:fixed;inset:0;background:linear-gradient(180deg,#2f79d0 0%,#8fc8f2 58%,#e9f7fb 100%);display:grid;place-items:center;transition:opacity 1.6s ease;z-index:9}
+#load.done{opacity:0;pointer-events:none}
+#load .box{text-align:center;text-shadow:0 2px 24px rgba(20,60,120,.35)}
+#load h1{margin:0;font:500 clamp(26px,4vw,46px)/1 var(--serif);letter-spacing:.5em;padding-left:.5em}
+#load p{margin:20px 0 0;font:500 11px/1 var(--sans);letter-spacing:.6em;padding-left:.6em;opacity:.9}
+#load .bar{width:160px;height:1px;background:rgba(255,255,255,.35);margin:30px auto 0;overflow:hidden}
+#load .bar i{display:block;height:100%;width:40%;background:#fff;animation:ld 1.6s ease-in-out infinite}
+@keyframes ld{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+#err{position:fixed;inset:auto 20px 20px 20px;font:12px/1.5 monospace;color:#fff;background:rgba(120,20,30,.7);padding:10px 14px;border-radius:8px;display:none;z-index:20;white-space:pre-wrap}
+@media (max-width:720px){ #brand h1{font-size:19px;letter-spacing:.3em} #brand .en{font-size:8.5px;letter-spacing:.32em} #brand .en:before{width:18px} .ib{width:33px;height:33px} #tools{gap:6px} .seg .lab{display:none} .seg button{padding:9px 10px 9px 12px;font-size:12px;letter-spacing:.12em} #brand .st{display:none} }
+</style>
+</head>
+<body class="cine">
+<canvas id="gl" tabindex="0"></canvas>
+<div id="bars"><i></i><i></i></div>
+<div id="fade"></div>
+
+<div id="brand" class="ui">
+  <h1 data-i18n="title">The Ocean Terminus</h1>
+  <div class="en" data-i18n="sub">海 之 终 站</div>
+  <div class="st"><span class="dot"></span><b id="stMood">Clear afternoon</b><i class="sep">·</i><span id="stTrain">Train approaching</span></div>
+</div>
+
+<div id="tools" class="ui">
+  <button class="ib" id="bSound" data-i18n-title="tipSound" title="Ambient sound (M)"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path id="sw" d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.8a7.4 7.4 0 0 1 0 10.4" opacity=".25"/></svg></button>
+  <button class="ib" id="bShot" data-i18n-title="tipShot" title="Save photo (P)"><svg viewBox="0 0 24 24"><path d="M4 8h3.2l1.5-2h6.6l1.5 2H20v10.5H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button>
+  <button class="ib" id="bHide" data-i18n-title="tipHide" title="Photo mode · hide interface (H)"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg></button>
+  <button class="ib" id="bFull" data-i18n-title="tipFull" title="Fullscreen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button class="ib txt" id="bLang" data-i18n-title="tipLang" title="切换到中文 (L)"><span data-i18n="langBtn">中</span></button>
+</div>
+
+<div id="dock" class="ui">
+  <div class="seg" id="segCam"><span class="lab" data-i18n="labCam">CAMERA</span>
+    <button data-cam="cine" data-i18n="cine" class="on">Cinematic</button><button data-cam="hero" data-i18n="hero">Seaside</button><button data-cam="platform" data-i18n="platform">Platform</button><button data-cam="walk" data-i18n="walk">Stroll</button><button data-cam="follow" data-i18n="follow">Follow Train</button><button data-cam="cabin" data-i18n="cabin">Carriage</button><button data-cam="aerial" data-i18n="aerial">Aerial</button>
+  </div>
+  <div class="seg" id="segMood"><span class="lab" data-i18n="labMood">TIME</span>
+    <button data-mood="auto" data-i18n="auto" class="on">Flow</button><button data-mood="day" data-i18n="day">Afternoon</button><button data-mood="dusk" data-i18n="dusk">Dusk</button><button data-mood="blue" data-i18n="blue">Blue Hour</button><button data-mood="night" data-i18n="night">Starry Night</button><button data-mood="rain" data-i18n="rain">Drizzle</button>
+  </div>
+</div>
+<div id="hint"></div>
+<div id="photoTip" data-i18n="photoTip">H  show interface  ·  P  save photo</div>
+<div id="flash"></div>
+<div id="load"><div class="box"><h1 data-i18n="title">The Ocean Terminus</h1><p data-i18n="sub">海 之 终 站</p><div class="bar"><i></i></div></div></div>
+<div id="err"></div>
+
+<script>/*__THREE__*/</script>
+<script>
+window.addEventListener('error',function(e){var d=document.getElementById('err');d.style.display='block';d.textContent+=(e.message||e)+'  @'+(e.lineno||'')+'\n';});
+/*__APP__*/
+</script>
+</body>
+</html>
